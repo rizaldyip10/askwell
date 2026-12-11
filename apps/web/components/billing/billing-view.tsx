@@ -5,6 +5,7 @@ import { PricingTable, useClerk } from "@clerk/nextjs";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { BILLING_PATH } from "../../lib/auth/routes";
+import { DASHBOARD_CLERK_VARIABLES } from "../../lib/theme/clerk-appearance";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { GlassPanel } from "../ui/glass-panel";
@@ -23,15 +24,10 @@ type Props = {
 /** Where Clerk's checkout returns to, so the page knows to wait for the webhook. */
 export const CHECKOUT_RETURN_URL = `${BILLING_PATH}?${CHECKOUT_PARAM}=done`;
 
-// Clerk's components, fitted to §13 with the dashboard's own tokens (monochrome, same radius).
+// Clerk's components, fitted to §13 with the dashboard's own tokens (monochrome, same radius,
+// every theme). The checkout drawer gets them too, through `checkoutProps`.
 const clerkAppearance = {
-  variables: {
-    colorPrimary: "var(--primary)",
-    colorForeground: "var(--fg)",
-    colorMutedForeground: "var(--fg-muted)",
-    borderRadius: "var(--radius-control)",
-    fontFamily: "inherit",
-  },
+  variables: DASHBOARD_CLERK_VARIABLES,
   // 44 px tap targets on phones and touch screens (§13); desktop keeps Clerk's sizes.
   elements: { pricingTableCardFooterButton: TAP_HEIGHT, switchRoot: TAP_MIN },
 };

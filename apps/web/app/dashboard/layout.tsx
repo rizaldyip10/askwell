@@ -2,6 +2,7 @@ import type { Plan } from "@askwell/shared";
 import { ClerkProvider } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { PostHogIdentify } from "../../components/analytics/posthog-identify";
 import { DashboardShell } from "../../components/dashboard/dashboard-shell";
@@ -11,6 +12,8 @@ import { ensureSignedInAccount } from "../../lib/accounts/current-account";
 import { DASHBOARD_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from "../../lib/auth/routes";
 import { readOwnerPlan } from "../../lib/projects/create-project";
 import { createOwnerClient } from "../../lib/supabase/owner";
+import { DASHBOARD_CLERK_APPEARANCE } from "../../lib/theme/clerk-appearance";
+import { THEME_COOKIE, parseTheme } from "../../lib/theme/theme";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -22,6 +25,9 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const account = await ensureSignedInAccount();
   const plan = account === "ready" ? await readBadgePlan() : null;
+  // The owner's theme (a browser cookie; missing or unknown is Light), so the server HTML
+  // already carries the right class and the first paint doesn't flash.
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
 
   // ClerkProvider lives here, not in the root layout, so /embed loads no Clerk JS.
   return (
@@ -31,9 +37,10 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       signInFallbackRedirectUrl={DASHBOARD_PATH}
       signUpFallbackRedirectUrl={DASHBOARD_PATH}
       afterSignOutUrl={SIGN_IN_PATH}
+      appearance={DASHBOARD_CLERK_APPEARANCE}
     >
       <PostHogIdentify />
-      <DashboardShell plan={plan}>{account === "ready" ? children : <AccountErrorState />}</DashboardShell>
+      <DashboardShell plan={plan} theme={theme}>{account === "ready" ? children : <AccountErrorState />}</DashboardShell>
     </ClerkProvider>
   );
 }

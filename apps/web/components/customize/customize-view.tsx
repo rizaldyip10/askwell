@@ -221,7 +221,7 @@ export function CustomizeView({ projectId, canCustomize, initial, save = saveWid
                   type="checkbox"
                   checked={draft.showBadge}
                   onChange={(event) => update("showBadge", event.target.checked)}
-                  className="mt-0.5 size-4 shrink-0 accent-black"
+                  className="mt-0.5 size-4 shrink-0 accent-fg"
                 />
                 <span>
                   <span className="font-medium">Show &ldquo;Powered by&rdquo; badge</span>

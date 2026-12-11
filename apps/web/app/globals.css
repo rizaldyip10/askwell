@@ -5,7 +5,7 @@
  * The palette is reset to black, white and neutral grays only, so a stray
  * Tailwind color (e.g. `bg-blue-500`) won't exist. Components use the
  * semantic tokens below (`bg-canvas`, `text-fg`, `bg-glass`, …), which flip
- * between the light dashboard (default) and the dark landing (`.theme-dark`).
+ * between light (default), dark (`.theme-dark`) and the OS setting (`.theme-system`).
  */
 @theme {
   /* Palette */
@@ -73,57 +73,89 @@
   --shadow-glow: var(--glow-shadow);
 }
 
-/* Light (dashboard) is the default. */
+/*
+ * One token block for every theme (§13). Each token is `light-dark(<light>, <dark>)`: the side
+ * comes from `color-scheme`, so a theme only sets that.
+ *   - Light: the default (`:root`). The dashboard, unless the owner picks another theme.
+ *   - Dark: `.theme-dark`. The landing page, and the dashboard's Dark choice.
+ *   - System: `.theme-system` (`light dark`). Follows the OS through `prefers-color-scheme`,
+ *     with no JavaScript, so the server-rendered first paint is already right.
+ * The block is declared on the theme classes too, not only on :root: the build (Lightning CSS)
+ * turns `light-dark()` into variables that resolve where a token is declared, so each themed
+ * element re-resolves the tokens for its own color-scheme.
+ * Shadows whose shape differs per theme list both shapes; the other theme's is transparent.
+ */
 :root {
-  --canvas: var(--color-gray-50);
-  --fg: var(--color-gray-950);
-  --fg-muted: var(--color-gray-600);
-  /* gray-500: ≥4.5:1 on the gray-50 canvas. */
-  --fg-subtle: var(--color-gray-500);
-  --line: var(--color-gray-200);
-  --glass: color-mix(in oklab, var(--color-white) 65%, transparent);
-  --glass-strong: color-mix(in oklab, var(--color-white) 85%, transparent);
-  --glass-line: color-mix(in oklab, var(--color-black) 8%, transparent);
-  --primary: var(--color-gray-950);
-  --primary-fg: var(--color-white);
-  --primary-hover: var(--color-gray-800);
+  color-scheme: light;
+}
+
+:root,
+.theme-dark,
+.theme-system {
+  --canvas: light-dark(var(--color-gray-50), var(--color-black));
+  --fg: light-dark(var(--color-gray-950), var(--color-white));
+  /* Light gray-600; dark gray-400. */
+  --fg-muted: light-dark(var(--color-gray-600), var(--color-gray-400));
+  /* Light gray-500: ≥4.5:1 on the gray-50 canvas. Dark between gray-400 and gray-500: ≥4.5:1 on
+     black and on glass, still dimmer than --fg-muted. */
+  --fg-subtle: light-dark(
+    var(--color-gray-500),
+    color-mix(in oklab, var(--color-gray-400) 50%, var(--color-gray-500))
+  );
+  --line: light-dark(var(--color-gray-200), var(--color-gray-800));
+  --glass: light-dark(
+    color-mix(in oklab, var(--color-white) 65%, transparent),
+    color-mix(in oklab, var(--color-white) 5%, transparent)
+  );
+  --glass-strong: light-dark(
+    color-mix(in oklab, var(--color-white) 85%, transparent),
+    color-mix(in oklab, var(--color-white) 10%, transparent)
+  );
+  --glass-line: light-dark(
+    color-mix(in oklab, var(--color-black) 8%, transparent),
+    color-mix(in oklab, var(--color-white) 12%, transparent)
+  );
+  --primary: light-dark(var(--color-gray-950), var(--color-white));
+  --primary-fg: light-dark(var(--color-white), var(--color-black));
+  --primary-hover: light-dark(var(--color-gray-800), var(--color-gray-200));
   --glass-shadow:
-    inset 0 1px 0 0 color-mix(in oklab, var(--color-white) 80%, transparent),
-    0 12px 32px -12px color-mix(in oklab, var(--color-black) 18%, transparent);
-  --glow-shadow: 0 0 0 1px var(--glass-line);
-  /* Page scrollbar: a gray thumb over the canvas. Between gray-400 and gray-500: ≥3:1 on the
-     gray-50 canvas (CSS Scrollbars spec / WCAG 1.4.11), the subtlest shade that passes. */
-  --scrollbar-thumb: color-mix(in oklab, var(--color-gray-400) 50%, var(--color-gray-500));
-  --scrollbar-track: transparent;
+    inset 0 1px 0 0
+      light-dark(
+        color-mix(in oklab, var(--color-white) 80%, transparent),
+        color-mix(in oklab, var(--color-white) 10%, transparent)
+      ),
+    0 12px 32px -12px light-dark(color-mix(in oklab, var(--color-black) 18%, transparent), transparent),
+    0 24px 48px -16px light-dark(transparent, color-mix(in oklab, var(--color-black) 70%, transparent));
+  --glow-shadow:
+    0 0 0 1px light-dark(color-mix(in oklab, var(--color-black) 8%, transparent), transparent),
+    0 0 80px -20px light-dark(transparent, color-mix(in oklab, var(--color-white) 35%, transparent));
+  /* Page scrollbar. Light: a gray thumb over the canvas, between gray-400 and gray-500 (≥3:1 on
+     gray-50, CSS Scrollbars spec / WCAG 1.4.11). Dark: a dark-gray thumb on a black track,
+     between gray-600 and gray-500 (≥3:1 on black). The subtlest shades that pass. */
+  --scrollbar-thumb: light-dark(
+    color-mix(in oklab, var(--color-gray-400) 50%, var(--color-gray-500)),
+    color-mix(in oklab, var(--color-gray-600) 50%, var(--color-gray-500))
+  );
+  --scrollbar-track: light-dark(transparent, var(--color-black));
+  /* Clerk's components in the dashboard (lib/theme/clerk-appearance.ts). Light keeps Clerk's own
+     white surfaces and black neutral; dark uses gray-900 surfaces and a white neutral. */
+  --clerk-background: light-dark(var(--color-white), var(--color-gray-900));
+  --clerk-input: light-dark(var(--color-white), var(--color-gray-950));
+  --clerk-neutral: light-dark(var(--color-black), var(--color-white));
 }
 
 /*
- * Dark (landing). Also applied to <html> on dark pages: browsers color the page
- * scrollbar from the root element, so it needs the dark tokens and color-scheme too.
+ * Theme classes. Also applied to <html> when the themed element is a direct child of <body>:
+ * browsers color the page scrollbar (and portals such as Clerk's menus, which mount on <body>)
+ * from the root element, so it needs the same color-scheme.
  */
 .theme-dark,
 html:has(> body > .theme-dark) {
-  --canvas: var(--color-black);
-  --fg: var(--color-white);
-  --fg-muted: var(--color-gray-400);
-  /* Between gray-400 and gray-500: ≥4.5:1 on black and on glass, still dimmer than --fg-muted. */
-  --fg-subtle: color-mix(in oklab, var(--color-gray-400) 50%, var(--color-gray-500));
-  --line: var(--color-gray-800);
-  --glass: color-mix(in oklab, var(--color-white) 5%, transparent);
-  --glass-strong: color-mix(in oklab, var(--color-white) 10%, transparent);
-  --glass-line: color-mix(in oklab, var(--color-white) 12%, transparent);
-  --primary: var(--color-white);
-  --primary-fg: var(--color-black);
-  --primary-hover: var(--color-gray-200);
-  --glass-shadow:
-    inset 0 1px 0 0 color-mix(in oklab, var(--color-white) 10%, transparent),
-    0 24px 48px -16px color-mix(in oklab, var(--color-black) 70%, transparent);
-  --glow-shadow: 0 0 80px -20px color-mix(in oklab, var(--color-white) 35%, transparent);
-  /* Page scrollbar: a dark-gray thumb on a black track. Between gray-600 and gray-500: ≥3:1 on
-     black, the dimmest shade that passes. */
-  --scrollbar-thumb: color-mix(in oklab, var(--color-gray-600) 50%, var(--color-gray-500));
-  --scrollbar-track: var(--color-black);
   color-scheme: dark;
+}
+.theme-system,
+html:has(> body > .theme-system) {
+  color-scheme: light dark;
 }
 
 @layer base {
@@ -132,18 +164,15 @@ html:has(> body > .theme-dark) {
     /* Color only: no width or gutter change. */
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
-  html:has(> body > .theme-dark) {
-    background-color: var(--color-black);
+  /* Themed pages paint the root too (it takes their color-scheme above), so overscroll and short
+     pages show no light strip around a dark page. */
+  html:has(> body > :is(.theme-dark, .theme-system)) {
+    background-color: var(--color-canvas);
   }
   body {
     background-color: var(--color-canvas);
     color: var(--color-fg);
     font-family: var(--font-sans);
-  }
-  /* Dark pages: paint the body too, so overscroll / short pages show no light strip. */
-  body:has(> .theme-dark) {
-    background-color: var(--color-black);
-    color-scheme: dark;
   }
 }
 
