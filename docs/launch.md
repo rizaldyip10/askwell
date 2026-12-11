@@ -146,3 +146,60 @@ Vercel → Settings → Environment Variables. For each row, add the variable to
 3. Redo step 5 from 5.3: the landing project lived in the deleted database, so create it again and set the new `LANDING_WIDGET_KEY`. The landing owner still exists in Clerk, so **sign in** as that owner (don't sign up again). The new database has no plan for them: they show Free until Clerk sends their next subscription event. Tell the lead if the landing account must be Pro again right away.
 
 **The production webhook misbehaves.** Clerk → Webhooks → the production endpoint → **Disable**. Plans stop syncing in prod (no one gains or loses Pro); dev and previews are untouched. Turn it on again once fixed. Failed deliveries stay in the endpoint's message log; resend them from there.
+
+---
+
+## Production check
+
+**2026-12-11**, by Jim (P6H-T11). Production URL: **https://askwell-bice.vercel.app**, the build the product owner promoted from `main` b71ff96. Playwright (Chromium) from the agent sandbox. No bypass header, because production isn't protected.
+
+**Result: all 9 core-flow steps pass.** The security headers are present, and PostHog shows the production owner funnel and an AI trace.
+
+### Core flow (`docs/project.md` §2)
+
+| # | Step | Result | Evidence |
+|---|---|---|---|
+| 1 | Landing page, widget in the corner | **Pass** | One loader script, `https://askwell-bice.vercel.app/widget.js`. One "Ask us" button at the bottom right (x 1141, y 792 in a 1280×860 viewport). No page errors (only a 404 for `/favicon.ico`, see Notes) |
+| 2 | Ask a product question | **Pass** | "How many messages per month do I get on the Free plan?" → "The Free plan includes 100 messages per month." · "What file types can I upload, and how big?" → "PDF, Markdown (.md), and plain text (.txt). Each file can be up to 10 MB." · "How many projects can I have on Pro?" → "Pro includes 5 projects." · "What happens if I cancel Pro?" → "…You keep Pro until the end of your paid period, then move to Free." · "What's the weather in Paris today?" → "I don't know the answer to that. Try rephrasing, or contact the team directly." |
+| 3 | Sign up, create a project, upload a PDF | **Pass** | New owner `prodcheck+clerk_test@example.com` (made through the Clerk Backend API, because the sign-up CAPTCHA can't load in the sandbox), then signed in on production with a password → empty dashboard. Project "Lumen Store" created. `lumen.pdf` (a 4-fact product guide) → **Ready**, "1 of 3 sources used" |
+| 4 | Install snippet on a plain HTML page | **Pass** | Snippet `<script src="https://askwell-bice.vercel.app/widget.js" data-key="pk_…" defer></script>`, pasted into a bare page served from `http://localhost:5050` (another origin) → "Ask us" button, `rgb(10, 10, 10)`, bottom right. No page errors |
+| 5 | Ask on that page, answer from the PDF | **Pass** | "How long does the battery last?" → "The Lumen desk lamp battery lasts up to 14 hours on the lowest brightness." · "What is the warranty on the lamp?" → "The Lumen desk lamp has a 2-year warranty from the date of purchase." · "What's the capital of France?" → "I don't know the answer to that…" |
+| 6 | Conversations | **Pass** | "Showing 1 conversation", 6 messages. The thread shows all 3 questions and replies, oldest first |
+| 7 | Customize → paywall | **Pass** | "Customizing the widget is a Pro feature … Upgrade to Pro". The form's outer `<fieldset>` is disabled, so the color input is disabled |
+| 8 | Upgrade to Pro with a test card | **Pass** | Billing → Pro → **Pay with test card** → `/dashboard/billing?checkout=done` showed "You're on Pro." 3 s later. Clerk: Pro item created 15:00:25 UTC. The production webhook set `accounts.plan = pro` in prod: Customize unlocked, and its plan comes only from `accounts` |
+| 9 | Change the button color, reload the HTML page | **Pass** | Save sent `PATCH /api/projects/<id>/config` `{"buttonColor":"#1d4ed8"}` → 200. Reloaded the plain page: button `rgb(29, 78, 216)` (= `#1d4ed8`), was `rgb(10, 10, 10)` |
+
+### Security headers (P6H-T02)
+
+`curl -sI` on production:
+
+| Header | `/` | `/embed` |
+|---|---|---|
+| `content-security-policy` | `frame-ancestors 'self'` | `frame-ancestors *` |
+| `x-frame-options` | `SAMEORIGIN` | (none, so other sites can frame the widget) |
+| `strict-transport-security` | `max-age=63072000; includeSubDomains` | same |
+| `x-content-type-options` | `nosniff` | same |
+| `referrer-policy` | `strict-origin-when-cross-origin` | same |
+| `permissions-policy` | `camera=(), microphone=(), geolocation=()` | same |
+
+### PostHog (read-only key, HogQL)
+
+Events for the test owner, 2026-12-11 UTC:
+
+| Event | Time | Detail |
+|---|---|---|
+| `signed_up` | 14:54:13 | |
+| `project_created` | 14:54:18 | `project_id` = the Lumen Store project |
+| `knowledge_added` | 14:58:24 | |
+| `$ai_generation` ×3 | 14:58:52 to 14:59:08 | One `$ai_trace_id` (one conversation), model `gpt-5.4-mini-2026-03-17`, about 300 input and 21–23 output tokens each |
+| `first_chat` | 14:58:53 | |
+| `upgraded` | 15:00:29 | `plan: pro`, sent by the production webhook 3.4 s after checkout. Showed up in PostHog about 2 minutes later |
+
+The landing owner's `upgraded` (14:33:09) from launch step 5 is there too.
+
+### Notes
+
+- **Cleanup.** Ended the Pro item now (`end_now`). The production webhook moved the account back to Free (Customize showed the paywall again), so the "ended" path works in prod too. Deleted the project from the dashboard (`DELETE` → 200), then the Clerk user. Clerk dev instance: 17 users.
+- **Leftover row.** The test owner's `accounts` row (plan `free`) stays in the prod database. Agents never touch prod. It's harmless, since that Clerk user is gone. The dev database didn't answer when I tried to check for a matching row, so that's unchecked.
+- **`/favicon.ico` is 404** on production (also `/icon.svg`, `/apple-touch-icon.png` and `/robots.txt`). It's cosmetic and doesn't affect the flow. It's for the lead to decide whether a task is worth it.
+- The landing widget still shows the "Powered by Askwell" badge. The landing owner upgraded (`upgraded` at 14:33), and on Pro the badge can be hidden in Customize → "Show “Powered by” badge". That's the product owner's call.
