@@ -75,10 +75,12 @@ export function WidgetPreview({ config }: { config: WidgetConfig }) {
         </Button>
       </div>
 
+      {/* `theme-light`: the preview shows the owner's widget in its own (light) look, whatever
+          the dashboard theme is. */}
       <div
         inert
         data-testid="widget-preview"
-        className="relative h-[460px] overflow-hidden rounded-panel border border-glass-line bg-gray-50 shadow-glass"
+        className="theme-light relative h-[460px] overflow-hidden rounded-panel border border-glass-line bg-gray-50 text-fg shadow-glass"
       >
         <SitePlaceholder />
 

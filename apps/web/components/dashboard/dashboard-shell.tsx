@@ -11,6 +11,8 @@ import { cn } from "../ui/cn";
 import { projectIdFromPath } from "../../lib/auth/routes";
 import { NAV_ITEMS, activeNavHref, projectNavItems, type NavItem } from "./nav-items";
 import { TAP_HEIGHT, TAP_MIN, TAP_SIZE } from "../ui/tap-target";
+import { DEFAULT_THEME, serializeThemeCookie, themeClass, type Theme } from "../../lib/theme/theme";
+import { ThemeMenu, ThemeSegmented } from "./theme-selector";
 
 // Clerk's avatar stays 28 px; its trigger gets a 44 px hit area on phones and touch screens.
 // `!` because Clerk's own styles are unlayered and would beat Tailwind's layered utilities.
@@ -76,12 +78,26 @@ function DashboardNav({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/** Saves the theme for the next visit. The layout reads it on the server. */
+function saveTheme(theme: Theme) {
+  document.cookie = serializeThemeCookie(theme, { secure: window.location.protocol === "https:" });
+}
+
+type ShellProps = {
+  children: ReactNode;
+  /** Free/Pro badge next to the profile button (read on the server); null hides it. */
+  plan?: Plan | null;
+  /** The theme from the cookie, read on the server, so the first paint is right. */
+  theme?: Theme;
+};
+
 /**
  * Dashboard frame: a glass sidebar from 768px up; below that, a top bar
- * with a menu button that opens the same nav. `plan` (read on the server by the layout) shows
- * as a Free/Pro badge next to the profile button; null hides it.
+ * with a menu button that opens the same nav. The root carries the theme class (globals.css);
+ * the theme selector sits next to the profile button and plan badge, and switches it at once.
  */
-export function DashboardShell({ children, plan = null }: { children: ReactNode; plan?: Plan | null }) {
+export function DashboardShell({ children, plan = null, theme: initialTheme = DEFAULT_THEME }: ShellProps) {
+  const [theme, setTheme] = useState(initialTheme);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const pathname = usePathname();
@@ -93,8 +109,13 @@ export function DashboardShell({ children, plan = null }: { children: ReactNode;
     setMenuOpen(false);
   }
 
+  const changeTheme = (next: Theme) => {
+    setTheme(next);
+    saveTheme(next);
+  };
+
   return (
-    <div className="min-h-dvh md:flex">
+    <div className={cn("min-h-dvh bg-canvas text-fg md:flex", themeClass(theme))}>
       {/* Sidebar (≥768px) */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 p-3 md:block">
         <div className="flex h-full flex-col rounded-panel border border-glass-line bg-glass p-4 shadow-glass backdrop-blur-glass">
@@ -102,9 +123,10 @@ export function DashboardShell({ children, plan = null }: { children: ReactNode;
           <nav aria-label="Dashboard" className="mt-8 flex-1">
             <DashboardNav />
           </nav>
-          <div className="flex items-center gap-3 border-t border-glass-line pt-4">
+          <div className="flex flex-wrap items-center gap-3 border-t border-glass-line pt-4">
             <UserButton appearance={USER_BUTTON_APPEARANCE} />
             {plan ? <PlanBadge plan={plan} /> : null}
+            <ThemeSegmented theme={theme} onChange={changeTheme} className="ml-auto" />
           </div>
         </div>
       </aside>
@@ -115,6 +137,7 @@ export function DashboardShell({ children, plan = null }: { children: ReactNode;
           <Brand />
           <div className="flex items-center gap-2">
             {plan ? <PlanBadge plan={plan} /> : null}
+            <ThemeMenu theme={theme} onChange={changeTheme} />
             <UserButton appearance={USER_BUTTON_APPEARANCE} />
             <button
               type="button"

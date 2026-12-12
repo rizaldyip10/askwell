@@ -56,3 +56,22 @@ describe("DashboardShell plan badge", () => {
     expect(renderWith(null)).not.toContain("data-plan");
   });
 });
+
+describe("DashboardShell theme class", () => {
+  const rootTag = (theme?: "light" | "dark" | "system") => {
+    pathname = "/dashboard";
+    const html = renderToStaticMarkup(<DashboardShell theme={theme}>{null}</DashboardShell>);
+    return html.slice(0, html.indexOf(">") + 1);
+  };
+
+  it("renders Light (no class) by default and for light", () => {
+    expect(rootTag()).not.toMatch(/theme-/);
+    expect(rootTag("light")).not.toMatch(/theme-/);
+  });
+
+  it("renders the dark and system classes in the server HTML", () => {
+    expect(rootTag("dark")).toContain("theme-dark");
+    expect(rootTag("system")).toContain("theme-system");
+    expect(rootTag("system")).not.toContain("theme-dark");
+  });
+});

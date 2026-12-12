@@ -47,3 +47,10 @@ describe("closedTransform", () => {
     expect(closedTransform("slide", "top-right")).toBe("translateY(-16px)");
   });
 });
+
+describe("WidgetPreview theme", () => {
+  it("keeps its own light look inside a Dark or System dashboard", () => {
+    const stage = render({}).match(/<div[^>]*data-testid="widget-preview"[^>]*>/)?.[0] ?? "";
+    expect(stage).toContain("theme-light");
+  });
+});
