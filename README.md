@@ -20,7 +20,7 @@ Billing runs in **test mode**: production uses Clerk's development instance, so 
 
 | Dashboard (Light) | Dashboard (Dark) |
 |---|---|
-| ![The dashboard's project overview in the Light theme](docs/images/dashboard-light.webp) | ![The same project overview in the Dark theme](docs/images/dashboard-dark.webp) |
+| ![A conversation in the dashboard, Light theme: a visitor's questions and the bot's answers](docs/images/dashboard-light.webp) | ![The same conversation in the Dark theme](docs/images/dashboard-dark.webp) |
 
 ![A plain web page with the Askwell widget open, answering a visitor's question from the uploaded docs](docs/images/widget-answer.webp)
 
