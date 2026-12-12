@@ -80,6 +80,8 @@
  *   - Dark: `.theme-dark`. The landing page, and the dashboard's Dark choice.
  *   - System: `.theme-system` (`light dark`). Follows the OS through `prefers-color-scheme`,
  *     with no JavaScript, so the server-rendered first paint is already right.
+ *   - `.theme-light` forces light inside a themed page (the Customize widget preview, which
+ *     shows the owner's widget in its own look whatever the dashboard theme).
  * The block is declared on the theme classes too, not only on :root: the build (Lightning CSS)
  * turns `light-dark()` into variables that resolve where a token is declared, so each themed
  * element re-resolves the tokens for its own color-scheme.
@@ -90,6 +92,7 @@
 }
 
 :root,
+.theme-light,
 .theme-dark,
 .theme-system {
   --canvas: light-dark(var(--color-gray-50), var(--color-black));
@@ -149,6 +152,9 @@
  * browsers color the page scrollbar (and portals such as Clerk's menus, which mount on <body>)
  * from the root element, so it needs the same color-scheme.
  */
+.theme-light {
+  color-scheme: light;
+}
 .theme-dark,
 html:has(> body > .theme-dark) {
   color-scheme: dark;
